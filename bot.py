@@ -14,7 +14,7 @@ if sys.stdout and hasattr(sys.stdout, 'reconfigure'):
     sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 
 # =====================================================================
-# 🤖 BOT CONFIGURATION (@Darkzzzo_bot)
+# 🤖 BOT CONFIGURATION (@lolfrance_bot)
 # =====================================================================
 BOT_TOKEN = os.environ.get("BOT_TOKEN", "8901542723:AAFd54ZpaMc9DyOdqEKp6KFsEXlFMzgygYU")
 bot = telebot.TeleBot(BOT_TOKEN)
@@ -37,21 +37,24 @@ HEADERS = {
 }
 
 # =====================================================================
-# 🌊 8-BATCH SCHEDULE (2,101 Views + 42 Likes | 5 Hr 15 Min)
+# 🌊 10-RUN ORGANIC SCHEDULE (2,000 Views + 45 Likes | Starts +8m | ~7h 33m)
 # =====================================================================
-SCHEDULE_8_BATCHES = [
-    (0,    293,  0,  "Batch #1: Initial Hook (+293 Views)"),
-    (15,   254,  0,  "Batch #2: Follow-up Surge (+254 Views)"),
-    (135,  365, 15,  "Batch #3: Mid Surge (+365 Views) + Wave 1 (+15 Likes)"),
-    (210,  257,  0,  "Batch #4: Exploration Push (+257 Views)"),
-    (240,  209, 11,  "Batch #5: Steady Momentum (+209 Views) + Wave 2 (+11 Likes)"),
-    (270,  357,  0,  "Batch #6: Viral Climb (+357 Views)"),
-    (300,  207, 16,  "Batch #7: Final Surge (+207 Views) + Wave 3 (+16 Likes)"),
-    (315,  159,  0,  "Batch #8: Soft Landing (+159 Views)"),
+# Format: (TargetMinutesFromStart, ViewsQty, LikesQty, PhaseLabel)
+SCHEDULE_10_RUNS = [
+    (8,    250,  0,  "Run #1 (+8m): Initial Drop (+250 Views = 250)"),
+    (64,   247,  0,  "Run #2 (+1h 04m): Early Follow-up (+247 Views = 497)"),
+    (71,     0, 31,  "Run #3 (+1h 11m): ❤️ Likes Wave 1 (+31 Likes = 31)"),
+    (141,  244,  0,  "Run #4 (+2h 21m): Steady Growth (+244 Views = 741)"),
+    (193,  249,  0,  "Run #5 (+3h 13m): Mid Climb (+249 Views = 990)"),
+    (242,  243,  0,  "Run #6 (+4h 02m): Sustained Push (+243 Views = 1,233)"),
+    (317,  248,  0,  "Run #7 (+5h 17m): Exploration Wave (+248 Views = 1,481)"),
+    (376,    0, 14,  "Run #8 (+6h 16m): ❤️ Likes Wave 2 (+14 Likes = 45)"),
+    (391,  245,  0,  "Run #9 (+6h 31m): Late Surge (+245 Views = 1,726)"),
+    (461,  274,  0,  "Run #10 (+7h 41m): 🏁 Final Lock (+274 Views = 2,000)"),
 ]
 
-TARGET_VIEWS = sum(item[1] for item in SCHEDULE_8_BATCHES)
-TARGET_LIKES = sum(item[2] for item in SCHEDULE_8_BATCHES)
+TARGET_VIEWS = sum(item[1] for item in SCHEDULE_10_RUNS)   # Exact 2,000 Views
+TARGET_LIKES = sum(item[2] for item in SCHEDULE_10_RUNS)   # Exact 45 Likes
 
 active_tasks = {}
 
@@ -66,9 +69,9 @@ def send_safe_msg(chat_id, text, disable_web_page_preview=True, reply_markup=Non
     except Exception as e:
         print(f"Message send error: {e}")
         try:
-            clean = text.replace("<b>","").replace("</b>","").replace("<code>","").replace("</code>","").replace("<i>","").replace("</i>","")
+            clean = text.replace("<b>", "").replace("</b>", "").replace("<code>", "").replace("</code>", "").replace("<i>", "").replace("</i>", "")
             return bot.send_message(chat_id, clean, disable_web_page_preview=disable_web_page_preview)
-        except:
+        except Exception:
             return None
 
 def check_authorized(message):
@@ -91,7 +94,7 @@ def clean_instagram_url(text):
                 parsed = urlparse(url)
                 clean_path = parsed.path.rstrip('/') + '/'
                 return f"https://www.instagram.com{clean_path}"
-            except:
+            except Exception:
                 return url
     return None
 
@@ -100,7 +103,7 @@ def fetch_balance():
         resp = requests.post(PANEL_URL, data={"key": API_KEY, "action": "balance"},
                              headers=HEADERS, timeout=12)
         data = resp.json()
-        return f"${data.get('balance','N/A')} {data.get('currency','USD')}"
+        return f"${data.get('balance', 'N/A')} {data.get('currency', 'USD')}"
     except Exception as e:
         return f"Error ({e})"
 
@@ -120,6 +123,7 @@ def place_order(service_id, link, quantity):
 
 def place_order_with_smart_retry(service_id, link, quantity, chat_id=None,
                                   step_info="", max_retries=6, retry_delay=30):
+    res = None
     for attempt in range(max_retries):
         ok, res = place_order(service_id, link, quantity)
         if ok:
@@ -145,7 +149,7 @@ def insta_organic_worker(chat_id, link):
     start_time = time.time()
     total_views = 0
     total_likes = 0
-    total_steps = len(SCHEDULE_8_BATCHES)
+    total_steps = len(SCHEDULE_10_RUNS)
 
     markup = types.InlineKeyboardMarkup(row_width=2)
     markup.add(
@@ -155,18 +159,18 @@ def insta_organic_worker(chat_id, link):
 
     send_safe_msg(
         chat_id,
-        f"🚀 <b>8-BATCH CAMPAIGN STARTED!</b>\n"
+        f"🚀 <b>10-RUN ORGANIC CAMPAIGN SCHEDULED!</b>\n"
         f"━━━━━━━━━━━━━━━━━━━━━━\n"
         f"🔗 <b>Reel:</b> <code>{link}</code>\n"
-        f"🎯 <b>Views:</b> {TARGET_VIEWS} | ❤️ <b>Likes:</b> {TARGET_LIKES}\n"
-        f"⏱️ <b>Duration:</b> 5 Hr 15 Min\n"
+        f"🎯 <b>Views:</b> {TARGET_VIEWS} (#{SERVICE_INSTA_VIEWS}) | ❤️ <b>Likes:</b> {TARGET_LIKES} (#{SERVICE_INSTA_LIKES})\n"
+        f"⏱️ <b>Start Delay:</b> 8 min baad | <b>Total Duration:</b> ~7h 33m\n"
         f"🌐 <b>Panel:</b> YoYoMedia.com\n"
         f"━━━━━━━━━━━━━━━━━━━━━━\n"
-        f"<i>Batch #1 abhi place ho raha hai...</i>",
+        f"<i>Run #1 (+250 views) 8 minute baad start hoga...</i>",
         reply_markup=markup
     )
 
-    for idx, (target_min, v_qty, l_qty, phase_name) in enumerate(SCHEDULE_8_BATCHES):
+    for idx, (target_min, v_qty, l_qty, phase_name) in enumerate(SCHEDULE_10_RUNS):
         step_num = idx + 1
         target_sec = target_min * 60
         if chat_id in active_tasks:
@@ -211,7 +215,7 @@ def insta_organic_worker(chat_id, link):
         details = "\n".join([x for x in [views_str, likes_str] if x])
         send_safe_msg(
             chat_id,
-            f"✅ <b>Batch #{step_num}/{total_steps} Done!</b>\n"
+            f"✅ <b>Run #{step_num}/{total_steps} Done!</b>\n"
             f"━━━━━━━━━━━━━━━━━━━━━━\n"
             f"📊 {phase_name}\n"
             f"{details}\n"
@@ -227,7 +231,7 @@ def insta_organic_worker(chat_id, link):
         f"🔗 <code>{link}</code>\n"
         f"👁️ <b>Views:</b> {total_views}/{TARGET_VIEWS}\n"
         f"❤️ <b>Likes:</b> {total_likes}/{TARGET_LIKES}\n"
-        f"🏁 <b>Status:</b> All Batches Complete! 🚀"
+        f"🏁 <b>Status:</b> All 10 Runs Complete! 🚀"
     )
     active_tasks.pop(chat_id, None)
 
@@ -246,16 +250,16 @@ def cmd_start(message):
         send_safe_msg(message.chat.id, "⛔ Access Denied.")
         return
     send_safe_msg(message.chat.id,
-        f"🤖 <b>Darkzzzo 8-Batch Bot</b>\n"
+        f"🤖 <b>Darkzzzo 10-Run Organic Bot</b>\n"
         f"━━━━━━━━━━━━━━━━━━━━━━\n"
-        f"🎯 {TARGET_VIEWS} Views + {TARGET_LIKES} Likes\n"
-        f"⏳ 8 Batches | 5 Hr 15 Min\n"
+        f"🎯 {TARGET_VIEWS} Views + {TARGET_LIKES} Likes (2,045 Total)\n"
+        f"⏳ 10 Runs | Starts +8m | ~7h 33m\n"
         f"🌐 YoYoMedia.com\n\n"
         f"<code>/status</code> — Live progress\n"
         f"<code>/balance</code> — Wallet balance\n"
         f"<code>/stop</code> — Cancel campaign\n"
         f"━━━━━━━━━━━━━━━━━━━━━━\n"
-        f"💡 Instagram Reel link paste karo, bot start ho jayega!")
+        f"💡 Instagram Reel link paste karo — 8 min baad Run #1 (+250 views) start ho jayega!")
 
 @bot.message_handler(commands=['status'])
 def cmd_status(message):
@@ -267,7 +271,7 @@ def cmd_status(message):
             f"📊 <b>LIVE STATUS</b>\n"
             f"━━━━━━━━━━━━━━━━━━━━━━\n"
             f"🔗 <code>{info['link']}</code>\n"
-            f"📍 Batch: #{info['step']}/{len(SCHEDULE_8_BATCHES)}\n"
+            f"📍 Run: #{info['step']}/{len(SCHEDULE_10_RUNS)}\n"
             f"👁️ Views: {info['views_placed']}/{TARGET_VIEWS}\n"
             f"❤️ Likes: {info['likes_placed']}/{TARGET_LIKES}\n"
             f"⏰ Started: {info['start_time']}\n"
