@@ -23,20 +23,17 @@ ADMIN_ID = int(os.environ.get("ADMIN_ID", 0))
 ALLOWED_USERS = [8207879798]
 
 # =====================================================================
-# 🌐 PANELS CONFIGURATION (Views: .com | Likes: .in)
+# 🌐 YOYOMEDIA.IN PANEL CONFIGURATION
 # =====================================================================
-# Views Panel (YoYoMedia.com)
-VIEWS_PANEL_URL = "https://yoyomedia.com/api/v2"
-VIEWS_API_KEY = "1504b2badaa2238f4dc062d7b36264d2d53687386a63e9ef706befa91878d3d6"
-SERVICE_INSTA_VIEWS = 4322   # Instagram Reel Views [Fastest]
-
-# Likes Panel (YoYoMedia.in)
-LIKES_PANEL_URL = "https://yoyomedia.in/api/v2"
-LIKES_API_KEY = os.environ.get(
-    "LIKES_API_KEY",
-    "47c00685f39f03a4c800b0ceae48537099e598a0a7b08789ca6a365338c3432f"
+PANEL_URL = "https://yoyomedia.in/api/v2"
+API_KEY = os.environ.get(
+    "API_KEY",
+    "8a9984cd829fac81b8361d4588ad1ca9a4ef0ab9591e8be7ef63828d8a45d05a"
 )
-SERVICE_INSTA_LIKES = 7515   # Instagram Likes NonDrop [Instant] [100K]
+
+# Verified Services from YoYoMedia.in:
+SERVICE_INSTA_VIEWS = 12058  # Instagram Video/Reels Views [INSTANT] [1-5M/Day] [Non Drop] (Min: 100)
+SERVICE_INSTA_LIKES = 7515   # Instagram Likes NonDrop [Instant] [100K] [Some Extra Delivery] (Min: 10)
 
 HEADERS = {
     'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
@@ -44,23 +41,24 @@ HEADERS = {
 }
 
 # =====================================================================
-# 🌊 9-RUN ORGANIC SCHEDULE (2,289 Views + 42 Likes | 5h 15m)
+# 🌊 10-RUN ORGANIC SCHEDULE (6,216 Views + 293 Likes | 6h 04m)
 # =====================================================================
 # Format: (TargetMinutesFromStart, ViewsQty, LikesQty, PhaseLabel)
-SCHEDULE_9_RUNS = [
-    (0,    284,  0,  "Run #1 (+0m): Initial Hook (+284 Views = 284)"),
-    (30,   239,  0,  "Run #2 (+30m): Follow-up (+239 Views = 523)"),
-    (45,   124,  0,  "Run #3 (+45m): Early Taper (+124 Views = 647)"),
-    (60,   172,  0,  "Run #4 (+1h 00m): Steady Push (+172 Views = 819)"),
-    (135,  237,  0,  "Run #5 (+2h 15m): Mid Growth (+237 Views = 1,056)"),
-    (165,  190, 17,  "Run #6 (+2h 45m): Momentum (+190 Views = 1,246) + ❤️ Wave 1 (+17 Likes = 17)"),
-    (255,  400, 11,  "Run #7 (+4h 15m): 🔥 Peak Surge (+400 Views = 1,646) + ❤️ Wave 2 (+11 Likes = 28)"),
-    (300,  389, 14,  "Run #8 (+5h 00m): Sustained Peak (+389 Views = 2,035) + ❤️ Wave 3 (+14 Likes = 42)"),
-    (315,  254,  0,  "Run #9 (+5h 15m): 🏁 Final Lock (+254 Views = 2,289)"),
+SCHEDULE_10_RUNS = [
+    (0,    192,  10, "Run #1 (+0m): Initial Hook (+192V, +10L -> 192 / 10)"),
+    (15,   327,  14, "Run #2 (+15m): Early Surge (+327V, +14L -> 519 / 24)"),
+    (31,   237,  12, "Run #3 (+31m): Steady Wave (+237V, +12L -> 756 / 36)"),
+    (45,   252,  13, "Run #4 (+45m): 1K Milestone (+252V, +13L -> 1,008 / 49)"),
+    (97,   667,  28, "Run #5 (+1h 37m): Mid Pickup (+667V, +28L -> 1,675 / 77)"),
+    (149,  567,  29, "Run #6 (+2h 29m): Sustained Climb (+567V, +29L -> 2,242 / 106)"),
+    (206,  706,  32, "Run #7 (+3h 26m): Acceleration (+706V, +32L -> 2,948 / 138)"),
+    (256,  776,  40, "Run #8 (+4h 16m): Viral Push (+776V, +40L -> 3,724 / 178)"),
+    (308,  998,  44, "Run #9 (+5h 08m): 🔥 Peak Surge (+998V, +44L -> 4,722 / 222)"),
+    (364, 1494,  71, "Run #10 (+6h 04m): 🏁 Final Lock (+1,494V, +71L -> 6,216 / 293)"),
 ]
 
-TARGET_VIEWS = sum(item[1] for item in SCHEDULE_9_RUNS)   # Exact 2,289 Views
-TARGET_LIKES = sum(item[2] for item in SCHEDULE_9_RUNS)   # Exact 42 Likes
+TARGET_VIEWS = sum(item[1] for item in SCHEDULE_10_RUNS)   # Exact 6,216 Views
+TARGET_LIKES = sum(item[2] for item in SCHEDULE_10_RUNS)   # Exact 293 Likes
 
 active_tasks = {}
 
@@ -104,9 +102,9 @@ def clean_instagram_url(text):
                 return url
     return None
 
-def fetch_balance(panel_url, api_key):
+def fetch_balance():
     try:
-        resp = requests.post(panel_url, data={"key": api_key, "action": "balance"},
+        resp = requests.post(PANEL_URL, data={"key": API_KEY, "action": "balance"},
                              headers=HEADERS, timeout=12)
         data = resp.json()
         if "error" in data:
@@ -115,11 +113,11 @@ def fetch_balance(panel_url, api_key):
     except Exception as e:
         return f"Error ({e})"
 
-def place_order(panel_url, api_key, service_id, link, quantity):
+def place_order(service_id, link, quantity):
     try:
-        payload = {"key": api_key, "action": "add",
+        payload = {"key": API_KEY, "action": "add",
                    "service": service_id, "link": link, "quantity": quantity}
-        resp = requests.post(panel_url, data=payload, headers=HEADERS, timeout=15)
+        resp = requests.post(PANEL_URL, data=payload, headers=HEADERS, timeout=15)
         data = resp.json()
         if "order" in data:
             return True, data["order"]
@@ -129,11 +127,11 @@ def place_order(panel_url, api_key, service_id, link, quantity):
     except Exception as e:
         return False, str(e)
 
-def place_order_with_smart_retry(panel_url, api_key, service_id, link, quantity,
+def place_order_with_smart_retry(service_id, link, quantity,
                                   chat_id=None, step_info="", max_retries=6, retry_delay=30):
     res = None
     for attempt in range(max_retries):
-        ok, res = place_order(panel_url, api_key, service_id, link, quantity)
+        ok, res = place_order(service_id, link, quantity)
         if ok:
             return True, res
         err_str = str(res).lower()
@@ -157,7 +155,7 @@ def insta_organic_worker(chat_id, link):
     start_time = time.time()
     total_views = 0
     total_likes = 0
-    total_steps = len(SCHEDULE_9_RUNS)
+    total_steps = len(SCHEDULE_10_RUNS)
 
     markup = types.InlineKeyboardMarkup(row_width=2)
     markup.add(
@@ -167,18 +165,19 @@ def insta_organic_worker(chat_id, link):
 
     send_safe_msg(
         chat_id,
-        f"🚀 <b>9-RUN ORGANIC CAMPAIGN STARTED!</b>\n"
+        f"🚀 <b>10-RUN ORGANIC CAMPAIGN STARTED!</b>\n"
         f"━━━━━━━━━━━━━━━━━━━━━━\n"
         f"🔗 <b>Reel:</b> <code>{link}</code>\n"
-        f"🎯 <b>Views:</b> {TARGET_VIEWS} (#{SERVICE_INSTA_VIEWS} .com)\n"
-        f"❤️ <b>Likes:</b> {TARGET_LIKES} (#{SERVICE_INSTA_LIKES} .in)\n"
-        f"⏱️ <b>Duration:</b> 5 Hr 15 Min (9 Runs)\n"
+        f"🎯 <b>Views:</b> {TARGET_VIEWS:,} (#{SERVICE_INSTA_VIEWS})\n"
+        f"❤️ <b>Likes:</b> {TARGET_LIKES} (#{SERVICE_INSTA_LIKES})\n"
+        f"⏱️ <b>Duration:</b> 6 Hr 04 Min (10 Runs)\n"
+        f"🌐 <b>Panel:</b> YoYoMedia.in\n"
         f"━━━━━━━━━━━━━━━━━━━━━━\n"
-        f"<i>Run #1 (+284 views) abhi turant place ho raha hai...</i>",
+        f"<i>Run #1 (+192 Views, +10 Likes) abhi turant place ho raha hai...</i>",
         reply_markup=markup
     )
 
-    for idx, (target_min, v_qty, l_qty, phase_name) in enumerate(SCHEDULE_9_RUNS):
+    for idx, (target_min, v_qty, l_qty, phase_name) in enumerate(SCHEDULE_10_RUNS):
         step_num = idx + 1
         target_sec = target_min * 60
         if chat_id in active_tasks:
@@ -199,23 +198,25 @@ def insta_organic_worker(chat_id, link):
         views_str = ""
         if v_qty > 0:
             ok_v, res_v = place_order_with_smart_retry(
-                VIEWS_PANEL_URL, VIEWS_API_KEY, SERVICE_INSTA_VIEWS, link, v_qty,
+                SERVICE_INSTA_VIEWS, link, v_qty,
                 chat_id=chat_id, step_info=f"Views #{step_num}")
             if ok_v:
                 total_views += v_qty
-                active_tasks[chat_id]["views_placed"] = total_views
-                views_str = f"👁️ <b>+{v_qty} Views</b> (Order: <code>#{res_v}</code>)"
+                if chat_id in active_tasks:
+                    active_tasks[chat_id]["views_placed"] = total_views
+                views_str = f"👁️ <b>+{v_qty:,} Views</b> (Order: <code>#{res_v}</code>)"
             else:
                 views_str = f"⚠️ <b>Views Failed:</b> <code>{res_v}</code>"
 
         likes_str = ""
         if l_qty > 0:
             ok_l, res_l = place_order_with_smart_retry(
-                LIKES_PANEL_URL, LIKES_API_KEY, SERVICE_INSTA_LIKES, link, l_qty,
+                SERVICE_INSTA_LIKES, link, l_qty,
                 chat_id=chat_id, step_info=f"Likes #{step_num}")
             if ok_l:
                 total_likes += l_qty
-                active_tasks[chat_id]["likes_placed"] = total_likes
+                if chat_id in active_tasks:
+                    active_tasks[chat_id]["likes_placed"] = total_likes
                 likes_str = f"❤️ <b>+{l_qty} Likes</b> (Order: <code>#{res_l}</code>)"
             else:
                 likes_str = f"⚠️ <b>Likes Failed:</b> <code>{res_l}</code>"
@@ -227,7 +228,7 @@ def insta_organic_worker(chat_id, link):
             f"━━━━━━━━━━━━━━━━━━━━━━\n"
             f"📊 {phase_name}\n"
             f"{details}\n"
-            f"📈 <code>{total_views}/{TARGET_VIEWS} Views</code> | <code>{total_likes}/{TARGET_LIKES} Likes</code>\n"
+            f"📈 <code>{total_views:,}/{TARGET_VIEWS:,} Views</code> | <code>{total_likes}/{TARGET_LIKES} Likes</code>\n"
             f"━━━━━━━━━━━━━━━━━━━━━━",
             reply_markup=markup
         )
@@ -237,9 +238,9 @@ def insta_organic_worker(chat_id, link):
         f"🎉 <b>CAMPAIGN COMPLETE!</b>\n"
         f"━━━━━━━━━━━━━━━━━━━━━━\n"
         f"🔗 <code>{link}</code>\n"
-        f"👁️ <b>Views:</b> {total_views}/{TARGET_VIEWS}\n"
+        f"👁️ <b>Views:</b> {total_views:,}/{TARGET_VIEWS:,}\n"
         f"❤️ <b>Likes:</b> {total_likes}/{TARGET_LIKES}\n"
-        f"🏁 <b>Status:</b> All 9 Runs Complete! 🚀"
+        f"🏁 <b>Status:</b> All 10 Runs Complete! 🚀"
     )
     active_tasks.pop(chat_id, None)
 
@@ -258,15 +259,16 @@ def cmd_start(message):
         send_safe_msg(message.chat.id, "⛔ Access Denied.")
         return
     send_safe_msg(message.chat.id,
-        f"🤖 <b>Darkzzzo 9-Run Organic Bot</b>\n"
+        f"🤖 <b>Darkzzzo 10-Run Organic Bot</b>\n"
         f"━━━━━━━━━━━━━━━━━━━━━━\n"
-        f"🎯 {TARGET_VIEWS} Views (#{SERVICE_INSTA_VIEWS} .com) + {TARGET_LIKES} Likes (#{SERVICE_INSTA_LIKES} .in)\n"
-        f"⏳ 9 Runs | 5 Hr 15 Min\n\n"
+        f"🎯 {TARGET_VIEWS:,} Views (#{SERVICE_INSTA_VIEWS}) + {TARGET_LIKES} Likes (#{SERVICE_INSTA_LIKES})\n"
+        f"⏳ 10 Runs | 6 Hr 04 Min\n"
+        f"🌐 YoYoMedia.in\n\n"
         f"<code>/status</code> — Live progress\n"
         f"<code>/balance</code> — Wallet balance\n"
         f"<code>/stop</code> — Cancel campaign\n"
         f"━━━━━━━━━━━━━━━━━━━━━━\n"
-        f"💡 Instagram Reel link paste karo — Run #1 (+284 views) turant start ho jayega!")
+        f"💡 Instagram Reel link paste karo — Run #1 (+192 Views, +10 Likes) turant start ho jayega!")
 
 @bot.message_handler(commands=['status'])
 def cmd_status(message):
@@ -278,8 +280,8 @@ def cmd_status(message):
             f"📊 <b>LIVE STATUS</b>\n"
             f"━━━━━━━━━━━━━━━━━━━━━━\n"
             f"🔗 <code>{info['link']}</code>\n"
-            f"📍 Run: #{info['step']}/{len(SCHEDULE_9_RUNS)}\n"
-            f"👁️ Views: {info['views_placed']}/{TARGET_VIEWS}\n"
+            f"📍 Run: #{info['step']}/{len(SCHEDULE_10_RUNS)}\n"
+            f"👁️ Views: {info['views_placed']:,}/{TARGET_VIEWS:,}\n"
             f"❤️ Likes: {info['likes_placed']}/{TARGET_LIKES}\n"
             f"⏰ Started: {info['start_time']}\n"
             f"━━━━━━━━━━━━━━━━━━━━━━")
@@ -290,13 +292,9 @@ def cmd_status(message):
 def cmd_balance(message):
     if not check_authorized(message):
         return
-    bal_views = fetch_balance(VIEWS_PANEL_URL, VIEWS_API_KEY)
-    bal_likes = fetch_balance(LIKES_PANEL_URL, LIKES_API_KEY)
+    bal = fetch_balance()
     send_safe_msg(message.chat.id,
-        f"💰 <b>LIVE BALANCES</b>\n"
-        f"━━━━━━━━━━━━━━━━━━━━━━\n"
-        f"👁️ <b>YoYoMedia.com (Views):</b> <code>{bal_views}</code>\n"
-        f"❤️ <b>YoYoMedia.in (Likes):</b> <code>{bal_likes}</code>")
+        f"💰 <b>YoYoMedia.in Balance:</b> <code>{bal}</code>")
 
 @bot.message_handler(commands=['stop', 'cancel'])
 def cmd_stop(message):
@@ -354,7 +352,7 @@ def run_server():
 # =====================================================================
 if __name__ == "__main__":
     threading.Thread(target=run_server, daemon=True).start()
-    print(f"🤖 Darkzzzo Bot Started | Views: {TARGET_VIEWS} (.com #{SERVICE_INSTA_VIEWS}) | Likes: {TARGET_LIKES} (.in #{SERVICE_INSTA_LIKES})")
+    print(f"🤖 Darkzzzo Bot Started | Views: {TARGET_VIEWS:,} (#{SERVICE_INSTA_VIEWS}) | Likes: {TARGET_LIKES} (#{SERVICE_INSTA_LIKES})")
     while True:
         try:
             bot.infinity_polling(timeout=25, long_polling_timeout=25)
