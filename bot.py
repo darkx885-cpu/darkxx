@@ -23,17 +23,30 @@ ADMIN_ID = int(os.environ.get("ADMIN_ID", 0))
 ALLOWED_USERS = [8207879798]
 
 # =====================================================================
-# 🌐 YOYOMEDIA.IN PANEL CONFIGURATION
+# 🌐 DUAL-PANEL ALTERNATING CONFIG (YoYoMedia.in <-> YoYoMedia.com)
 # =====================================================================
-PANEL_URL = "https://yoyomedia.in/api/v2"
-API_KEY = os.environ.get(
-    "API_KEY",
-    "8a9984cd829fac81b8361d4588ad1ca9a4ef0ab9591e8be7ef63828d8a45d05a"
-)
-
-# Verified Services from YoYoMedia.in:
-SERVICE_INSTA_VIEWS = 14926  # Instagram Video Views [INSTANT] [5M/DAY] [All Link] (Min: 100)
-SERVICE_INSTA_LIKES = 7515   # Instagram Likes NonDrop [Instant] [100K] [Some Extra Delivery] (Min: 10)
+PANELS = [
+    {
+        "name": "YoYoMedia.in",
+        "url": "https://yoyomedia.in/api/v2",
+        "key": os.environ.get(
+            "API_KEY_IN",
+            "8a9984cd829fac81b8361d4588ad1ca9a4ef0ab9591e8be7ef63828d8a45d05a"
+        ),
+        "views_service": 14926,  # Instagram Video Views [INSTANT] [5M/DAY] (Min: 100)
+        "likes_service": 7515,   # Instagram Likes NonDrop [Instant] [100K] (Min: 10)
+    },
+    {
+        "name": "YoYoMedia.com",
+        "url": "https://yoyomedia.com/api/v2",
+        "key": os.environ.get(
+            "API_KEY_COM",
+            "a0ef2bdb3b93493344a39c0d9464ab1078c44f8d74c38e54600a6741e1571793"
+        ),
+        "views_service": 4322,   # Instagram Reel Views [Fastest Delivery] (Min: 100)
+        "likes_service": 4731,   # Instagram Likes [WW] [100k/Day] (Min: 10)
+    },
+]
 
 HEADERS = {
     'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
@@ -102,9 +115,9 @@ def clean_instagram_url(text):
                 return url
     return None
 
-def fetch_balance():
+def fetch_balance(panel):
     try:
-        resp = requests.post(PANEL_URL, data={"key": API_KEY, "action": "balance"},
+        resp = requests.post(panel["url"], data={"key": panel["key"], "action": "balance"},
                              headers=HEADERS, timeout=12)
         data = resp.json()
         if "error" in data:
@@ -113,11 +126,11 @@ def fetch_balance():
     except Exception as e:
         return f"Error ({e})"
 
-def place_order(service_id, link, quantity):
+def place_order(panel, service_id, link, quantity):
     try:
-        payload = {"key": API_KEY, "action": "add",
+        payload = {"key": panel["key"], "action": "add",
                    "service": service_id, "link": link, "quantity": quantity}
-        resp = requests.post(PANEL_URL, data=payload, headers=HEADERS, timeout=15)
+        resp = requests.post(panel["url"], data=payload, headers=HEADERS, timeout=15)
         data = resp.json()
         if "order" in data:
             return True, data["order"]
@@ -140,24 +153,51 @@ def is_active_order_error(err) -> bool:
     err_str = str(err).lower()
     return any(tok in err_str for tok in ("active order", "wait", "already have"))
 
-def place_order_with_smart_retry(service_id, link, quantity,
-                                  chat_id=None, step_info="", max_retries=8, retry_delay=20):
-    res = None
+def is_funds_error(err) -> bool:
+    err_str = str(err).lower()
+    return any(tok in err_str for tok in ("not enough funds", "insufficient", "low balance", "balance"))
+
+def place_order_alternating(kind, primary_idx, link, quantity,
+                            chat_id=None, step_info="", max_retries=8, retry_delay=20):
+    """
+    Place order on primary panel; if active-order or low-funds happens,
+    immediately failover to the other panel, and retry if both are busy.
+    Returns (ok, order_id_or_error, used_panel_name).
+    """
+    service_key = "views_service" if kind == "views" else "likes_service"
+    secondary_idx = 1 - primary_idx
+    primary = PANELS[primary_idx]
+    secondary = PANELS[secondary_idx]
+    last_err = "Unknown error"
+
     for attempt in range(max_retries):
         if chat_id and active_tasks.get(chat_id, {}).get("cancel", False):
-            return False, "Cancelled"
-        ok, res = place_order(service_id, link, quantity)
-        if ok:
-            return True, res
-        if is_active_order_error(res):
-            if chat_id and attempt == 0:
-                send_safe_msg(chat_id, f"⏳ <i>{step_info}: Previous order active, retrying...</i>")
-            if attempt < max_retries - 1:
-                if not sleep_interruptible(chat_id, retry_delay):
-                    return False, "Cancelled"
-        else:
-            return False, res
-    return False, res
+            return False, "Cancelled", primary["name"]
+
+        ok1, res1 = place_order(primary, primary[service_key], link, quantity)
+        if ok1:
+            return True, res1, primary["name"]
+
+        # Failover immediately to secondary panel if primary is busy or low on funds
+        if is_active_order_error(res1) or is_funds_error(res1):
+            ok2, res2 = place_order(secondary, secondary[service_key], link, quantity)
+            if ok2:
+                return True, res2, f"{secondary['name']} (failover)"
+
+            if is_active_order_error(res1) or is_active_order_error(res2):
+                last_err = f"{primary['name']}: {res1} | {secondary['name']}: {res2}"
+                if chat_id and attempt == 0:
+                    send_safe_msg(chat_id, f"⏳ <i>{step_info}: Both panels busy, retrying...</i>")
+                if attempt < max_retries - 1:
+                    if not sleep_interruptible(chat_id, retry_delay):
+                        return False, "Cancelled", primary["name"]
+                continue
+
+            return False, f"{primary['name']}: {res1} | {secondary['name']}: {res2}", primary["name"]
+
+        return False, f"{primary['name']}: {res1}", primary["name"]
+
+    return False, last_err, primary["name"]
 
 # =====================================================================
 # 🌊 ORGANIC WORKER
@@ -183,20 +223,20 @@ def insta_organic_worker(chat_id, link):
 
     send_safe_msg(
         chat_id,
-        f"🚀 <b>10-RUN ORGANIC CAMPAIGN STARTED!</b>\n"
+        f"🚀 <b>10-RUN DUAL-PANEL CAMPAIGN STARTED!</b>\n"
         f"━━━━━━━━━━━━━━━━━━━━━━\n"
         f"🔗 <b>Reel:</b> <code>{link}</code>\n"
-        f"🎯 <b>Views:</b> {TARGET_VIEWS:,} (#{SERVICE_INSTA_VIEWS})\n"
-        f"❤️ <b>Likes:</b> {TARGET_LIKES} (#{SERVICE_INSTA_LIKES})\n"
-        f"⏱️ <b>Duration:</b> 6 Hr 04 Min (10 Runs)\n"
-        f"🌐 <b>Panel:</b> YoYoMedia.in\n"
+        f"🎯 <b>Views:</b> {TARGET_VIEWS:,} (`.in #{PANELS[0]['views_service']}` ⇄ `.com #{PANELS[1]['views_service']}`)\n"
+        f"❤️ <b>Likes:</b> {TARGET_LIKES} (`.in #{PANELS[0]['likes_service']}` ⇄ `.com #{PANELS[1]['likes_service']}`)\n"
+        f"⏱️ <b>Duration:</b> 6 Hr 04 Min (10 Alternating Runs)\n"
         f"━━━━━━━━━━━━━━━━━━━━━━\n"
-        f"<i>Run #1 (+192 Views, +10 Likes) abhi turant place ho raha hai...</i>",
+        f"<i>Run #1 (.in) abhi turant place ho raha hai...</i>",
         reply_markup=markup
     )
 
     for idx, (target_min, v_qty, l_qty, phase_name) in enumerate(SCHEDULE_10_RUNS):
         step_num = idx + 1
+        primary_idx = idx % len(PANELS)   # Even idx (.in), Odd idx (.com)
         is_last_step = (step_num == total_steps)
         target_sec = target_min * 60
         if chat_id in active_tasks:
@@ -223,17 +263,17 @@ def insta_organic_worker(chat_id, link):
 
         results = {}
 
-        def _dispatch(key, svc_id, qty, label):
+        def _dispatch(key, kind, qty, label):
             if qty <= 0:
-                results[key] = (True, None)
+                results[key] = (True, None, "")
                 return
-            results[key] = place_order_with_smart_retry(
-                svc_id, link, qty, chat_id=chat_id, step_info=label,
+            results[key] = place_order_alternating(
+                kind, primary_idx, link, qty, chat_id=chat_id, step_info=label,
                 max_retries=max_try, retry_delay=delay_sec
             )
 
-        t_v = threading.Thread(target=_dispatch, args=("v", SERVICE_INSTA_VIEWS, v_target, f"Views #{step_num}"))
-        t_l = threading.Thread(target=_dispatch, args=("l", SERVICE_INSTA_LIKES, l_target, f"Likes #{step_num}"))
+        t_v = threading.Thread(target=_dispatch, args=("v", "views", v_target, f"Views #{step_num}"))
+        t_l = threading.Thread(target=_dispatch, args=("l", "likes", l_target, f"Likes #{step_num}"))
         t_v.start()
         t_l.start()
         t_v.join()
@@ -246,29 +286,29 @@ def insta_organic_worker(chat_id, link):
 
         views_str = ""
         if v_target > 0:
-            ok_v, res_v = results["v"]
+            ok_v, res_v, panel_v = results["v"]
             if ok_v:
                 total_views += v_target
                 if chat_id in active_tasks:
                     active_tasks[chat_id]["views_placed"] = total_views
-                views_str = f"👁️ <b>+{v_target:,} Views</b> (Order: <code>#{res_v}</code>)"
+                views_str = f"👁️ <b>+{v_target:,} Views</b> [<code>{panel_v}</code>] (Order: <code>#{res_v}</code>)"
             elif not is_last_step and is_active_order_error(res_v):
                 pending_views = v_target
-                views_str = f"⏳ <b>Views Queued:</b> <code>+{v_target:,}</code> <i>(previous order active — next run mein add hoga)</i>"
+                views_str = f"⏳ <b>Views Queued:</b> <code>+{v_target:,}</code> <i>(dono panels active — next run mein add hoga)</i>"
             else:
                 views_str = f"⚠️ <b>Views Failed:</b> <code>{res_v}</code>"
 
         likes_str = ""
         if l_target > 0:
-            ok_l, res_l = results["l"]
+            ok_l, res_l, panel_l = results["l"]
             if ok_l:
                 total_likes += l_target
                 if chat_id in active_tasks:
                     active_tasks[chat_id]["likes_placed"] = total_likes
-                likes_str = f"❤️ <b>+{l_target} Likes</b> (Order: <code>#{res_l}</code>)"
+                likes_str = f"❤️ <b>+{l_target} Likes</b> [<code>{panel_l}</code>] (Order: <code>#{res_l}</code>)"
             elif not is_last_step and is_active_order_error(res_l):
                 pending_likes = l_target
-                likes_str = f"⏳ <b>Likes Queued:</b> <code>+{l_target}</code> <i>(previous order active — next run mein add hoga)</i>"
+                likes_str = f"⏳ <b>Likes Queued:</b> <code>+{l_target}</code> <i>(dono panels active — next run mein add hoga)</i>"
             else:
                 likes_str = f"⚠️ <b>Likes Failed:</b> <code>{res_l}</code>"
 
@@ -310,16 +350,18 @@ def cmd_start(message):
         send_safe_msg(message.chat.id, "⛔ Access Denied.")
         return
     send_safe_msg(message.chat.id,
-        f"🤖 <b>Darkzzzo 10-Run Organic Bot</b>\n"
+        f"🤖 <b>Darkzzzo Dual-Panel Bot (.in ⇄ .com)</b>\n"
         f"━━━━━━━━━━━━━━━━━━━━━━\n"
-        f"🎯 {TARGET_VIEWS:,} Views (#{SERVICE_INSTA_VIEWS}) + {TARGET_LIKES} Likes (#{SERVICE_INSTA_LIKES})\n"
-        f"⏳ 10 Runs | 6 Hr 04 Min\n"
-        f"🌐 YoYoMedia.in\n\n"
+        f"🎯 {TARGET_VIEWS:,} Views + {TARGET_LIKES} Likes\n"
+        f"🔄 <b>Alternating Panels:</b>\n"
+        f"• Odd Runs (1,3,5,7,9): <b>YoYoMedia.in</b> (#14926V / #7515L)\n"
+        f"• Even Runs (2,4,6,8,10): <b>YoYoMedia.com</b> (#4322V / #4731L)\n"
+        f"⏳ 10 Runs | 6 Hr 04 Min\n\n"
         f"<code>/status</code> — Live progress\n"
-        f"<code>/balance</code> — Wallet balance\n"
+        f"<code>/balance</code> — Dono panels ka balance\n"
         f"<code>/stop</code> — Cancel campaign\n"
         f"━━━━━━━━━━━━━━━━━━━━━━\n"
-        f"💡 Instagram Reel link paste karo — Run #1 (+192 Views, +10 Likes) turant start ho jayega!")
+        f"💡 Instagram Reel link paste karo — campaign turant start ho jayega!")
 
 @bot.message_handler(commands=['status'])
 def cmd_status(message):
@@ -343,9 +385,13 @@ def cmd_status(message):
 def cmd_balance(message):
     if not check_authorized(message):
         return
-    bal = fetch_balance()
+    bal_in = fetch_balance(PANELS[0])
+    bal_com = fetch_balance(PANELS[1])
     send_safe_msg(message.chat.id,
-        f"💰 <b>YoYoMedia.in Balance:</b> <code>{bal}</code>")
+        f"💰 <b>LIVE BALANCES</b>\n"
+        f"━━━━━━━━━━━━━━━━━━━━━━\n"
+        f"🟢 <b>YoYoMedia.in:</b> <code>{bal_in}</code>\n"
+        f"🔵 <b>YoYoMedia.com:</b> <code>{bal_com}</code>")
 
 @bot.message_handler(commands=['stop', 'cancel'])
 def cmd_stop(message):
@@ -386,7 +432,7 @@ class DummyServer(BaseHTTPRequestHandler):
         self.send_response(200)
         self.send_header("Content-type", "text/html")
         self.end_headers()
-        self.wfile.write(b"Darkzzzo Bot is Online!")
+        self.wfile.write(b"Darkzzzo Dual-Panel Bot is Online!")
     def log_message(self, format, *args):
         pass
 
@@ -403,7 +449,7 @@ def run_server():
 # =====================================================================
 if __name__ == "__main__":
     threading.Thread(target=run_server, daemon=True).start()
-    print(f"🤖 Darkzzzo Bot Started | Views: {TARGET_VIEWS:,} (#{SERVICE_INSTA_VIEWS}) | Likes: {TARGET_LIKES} (#{SERVICE_INSTA_LIKES})")
+    print(f"🤖 Darkzzzo Dual-Panel Bot Started | Views: {TARGET_VIEWS:,} | Likes: {TARGET_LIKES}")
     while True:
         try:
             bot.infinity_polling(timeout=25, long_polling_timeout=25)
