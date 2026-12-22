@@ -16,7 +16,7 @@ if sys.stdout and hasattr(sys.stdout, 'reconfigure'):
 # =====================================================================
 # 🤖 BOT CONFIGURATION (@lolfrance_bot)
 # =====================================================================
-BOT_TOKEN = os.environ.get("BOT_TOKEN", "8959503657:AAFu0EJHfiHYcfeBkGrqS9Tplbl6iyGKzog")
+BOT_TOKEN = os.environ.get("BOT_TOKEN", "8901542723:AAFd54ZpaMc9DyOdqEKp6KFsEXlFMzgygYU")
 bot = telebot.TeleBot(BOT_TOKEN)
 
 ADMIN_ID = int(os.environ.get("ADMIN_ID", 0))
@@ -127,18 +127,34 @@ def place_order(service_id, link, quantity):
     except Exception as e:
         return False, str(e)
 
+def sleep_interruptible(chat_id, seconds):
+    """Sleep in short slices so campaign cancel works immediately."""
+    end = time.time() + seconds
+    while time.time() < end:
+        if active_tasks.get(chat_id, {}).get("cancel", False):
+            return False
+        time.sleep(min(2, max(0.1, end - time.time())))
+    return True
+
+def is_active_order_error(err) -> bool:
+    err_str = str(err).lower()
+    return any(tok in err_str for tok in ("active order", "wait", "already have"))
+
 def place_order_with_smart_retry(service_id, link, quantity,
-                                  chat_id=None, step_info="", max_retries=6, retry_delay=30):
+                                  chat_id=None, step_info="", max_retries=8, retry_delay=20):
     res = None
     for attempt in range(max_retries):
+        if chat_id and active_tasks.get(chat_id, {}).get("cancel", False):
+            return False, "Cancelled"
         ok, res = place_order(service_id, link, quantity)
         if ok:
             return True, res
-        err_str = str(res).lower()
-        if "active order" in err_str or "wait" in err_str or "already have" in err_str:
+        if is_active_order_error(res):
             if chat_id and attempt == 0:
-                send_safe_msg(chat_id, f"⏳ <i>{step_info}: Retrying...</i>")
-            time.sleep(retry_delay)
+                send_safe_msg(chat_id, f"⏳ <i>{step_info}: Previous order active, retrying...</i>")
+            if attempt < max_retries - 1:
+                if not sleep_interruptible(chat_id, retry_delay):
+                    return False, "Cancelled"
         else:
             return False, res
     return False, res
@@ -155,6 +171,8 @@ def insta_organic_worker(chat_id, link):
     start_time = time.time()
     total_views = 0
     total_likes = 0
+    pending_views = 0
+    pending_likes = 0
     total_steps = len(SCHEDULE_10_RUNS)
 
     markup = types.InlineKeyboardMarkup(row_width=2)
@@ -179,6 +197,7 @@ def insta_organic_worker(chat_id, link):
 
     for idx, (target_min, v_qty, l_qty, phase_name) in enumerate(SCHEDULE_10_RUNS):
         step_num = idx + 1
+        is_last_step = (step_num == total_steps)
         target_sec = target_min * 60
         if chat_id in active_tasks:
             active_tasks[chat_id]["step"] = step_num
@@ -195,29 +214,61 @@ def insta_organic_worker(chat_id, link):
                 break
             time.sleep(3)
 
+        v_target = v_qty + pending_views
+        l_target = l_qty + pending_likes
+        pending_views = 0
+        pending_likes = 0
+        max_try = 60 if is_last_step else 8
+        delay_sec = 30 if is_last_step else 20
+
+        results = {}
+
+        def _dispatch(key, svc_id, qty, label):
+            if qty <= 0:
+                results[key] = (True, None)
+                return
+            results[key] = place_order_with_smart_retry(
+                svc_id, link, qty, chat_id=chat_id, step_info=label,
+                max_retries=max_try, retry_delay=delay_sec
+            )
+
+        t_v = threading.Thread(target=_dispatch, args=("v", SERVICE_INSTA_VIEWS, v_target, f"Views #{step_num}"))
+        t_l = threading.Thread(target=_dispatch, args=("l", SERVICE_INSTA_LIKES, l_target, f"Likes #{step_num}"))
+        t_v.start()
+        t_l.start()
+        t_v.join()
+        t_l.join()
+
+        if active_tasks.get(chat_id, {}).get("cancel", False):
+            send_safe_msg(chat_id, "🛑 <b>Campaign cancelled.</b>")
+            active_tasks.pop(chat_id, None)
+            return
+
         views_str = ""
-        if v_qty > 0:
-            ok_v, res_v = place_order_with_smart_retry(
-                SERVICE_INSTA_VIEWS, link, v_qty,
-                chat_id=chat_id, step_info=f"Views #{step_num}")
+        if v_target > 0:
+            ok_v, res_v = results["v"]
             if ok_v:
-                total_views += v_qty
+                total_views += v_target
                 if chat_id in active_tasks:
                     active_tasks[chat_id]["views_placed"] = total_views
-                views_str = f"👁️ <b>+{v_qty:,} Views</b> (Order: <code>#{res_v}</code>)"
+                views_str = f"👁️ <b>+{v_target:,} Views</b> (Order: <code>#{res_v}</code>)"
+            elif not is_last_step and is_active_order_error(res_v):
+                pending_views = v_target
+                views_str = f"⏳ <b>Views Queued:</b> <code>+{v_target:,}</code> <i>(previous order active — next run mein add hoga)</i>"
             else:
                 views_str = f"⚠️ <b>Views Failed:</b> <code>{res_v}</code>"
 
         likes_str = ""
-        if l_qty > 0:
-            ok_l, res_l = place_order_with_smart_retry(
-                SERVICE_INSTA_LIKES, link, l_qty,
-                chat_id=chat_id, step_info=f"Likes #{step_num}")
+        if l_target > 0:
+            ok_l, res_l = results["l"]
             if ok_l:
-                total_likes += l_qty
+                total_likes += l_target
                 if chat_id in active_tasks:
                     active_tasks[chat_id]["likes_placed"] = total_likes
-                likes_str = f"❤️ <b>+{l_qty} Likes</b> (Order: <code>#{res_l}</code>)"
+                likes_str = f"❤️ <b>+{l_target} Likes</b> (Order: <code>#{res_l}</code>)"
+            elif not is_last_step and is_active_order_error(res_l):
+                pending_likes = l_target
+                likes_str = f"⏳ <b>Likes Queued:</b> <code>+{l_target}</code> <i>(previous order active — next run mein add hoga)</i>"
             else:
                 likes_str = f"⚠️ <b>Likes Failed:</b> <code>{res_l}</code>"
 
