@@ -32,7 +32,7 @@ API_KEY = os.environ.get(
 )
 
 # Verified Services from YoYoMedia.in:
-SERVICE_INSTA_VIEWS = 12058  # Instagram Video/Reels Views [INSTANT] [1-5M/Day] [Non Drop] (Min: 100)
+SERVICE_INSTA_VIEWS = 14926  # Instagram Video Views [INSTANT] [5M/DAY] [All Link] (Min: 100)
 SERVICE_INSTA_LIKES = 7515   # Instagram Likes NonDrop [Instant] [100K] [Some Extra Delivery] (Min: 10)
 
 HEADERS = {
