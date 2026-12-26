@@ -54,24 +54,23 @@ HEADERS = {
 }
 
 # =====================================================================
-# 🌊 10-RUN ORGANIC SCHEDULE (6,216 Views + 293 Likes | 6h 04m)
+# 🌊 9-RUN ORGANIC SCHEDULE (2,289 Views + 42 Likes | 5h 15m)
 # =====================================================================
 # Format: (TargetMinutesFromStart, ViewsQty, LikesQty, PhaseLabel)
-SCHEDULE_10_RUNS = [
-    (0,    192,  10, "Run #1 (+0m): Initial Hook (+192V, +10L -> 192 / 10)"),
-    (15,   327,  14, "Run #2 (+15m): Early Surge (+327V, +14L -> 519 / 24)"),
-    (31,   237,  12, "Run #3 (+31m): Steady Wave (+237V, +12L -> 756 / 36)"),
-    (45,   252,  13, "Run #4 (+45m): 1K Milestone (+252V, +13L -> 1,008 / 49)"),
-    (97,   667,  28, "Run #5 (+1h 37m): Mid Pickup (+667V, +28L -> 1,675 / 77)"),
-    (149,  567,  29, "Run #6 (+2h 29m): Sustained Climb (+567V, +29L -> 2,242 / 106)"),
-    (206,  706,  32, "Run #7 (+3h 26m): Acceleration (+706V, +32L -> 2,948 / 138)"),
-    (256,  776,  40, "Run #8 (+4h 16m): Viral Push (+776V, +40L -> 3,724 / 178)"),
-    (308,  998,  44, "Run #9 (+5h 08m): 🔥 Peak Surge (+998V, +44L -> 4,722 / 222)"),
-    (364, 1494,  71, "Run #10 (+6h 04m): 🏁 Final Lock (+1,494V, +71L -> 6,216 / 293)"),
+SCHEDULE_9_RUNS = [
+    (0,    284,  0,  "Run #1 (+0m): Initial Hook (+284V -> 284)"),
+    (30,   239,  0,  "Run #2 (+30m): Follow-up (+239V -> 523)"),
+    (45,   124,  0,  "Run #3 (+45m): Early Taper (+124V -> 647)"),
+    (60,   172,  0,  "Run #4 (+1h 00m): Steady Push (+172V -> 819)"),
+    (135,  237,  0,  "Run #5 (+2h 15m): Mid Growth (+237V -> 1,056)"),
+    (165,  190, 17,  "Run #6 (+2h 45m): Momentum (+190V -> 1,246) + ❤️ Wave 1 (+17L -> 17)"),
+    (255,  400, 11,  "Run #7 (+4h 15m): 🔥 Peak Surge (+400V -> 1,646) + ❤️ Wave 2 (+11L -> 28)"),
+    (300,  389, 14,  "Run #8 (+5h 00m): Sustained Peak (+389V -> 2,035) + ❤️ Wave 3 (+14L -> 42)"),
+    (315,  254,  0,  "Run #9 (+5h 15m): 🏁 Final Lock (+254V -> 2,289)"),
 ]
 
-TARGET_VIEWS = sum(item[1] for item in SCHEDULE_10_RUNS)   # Exact 6,216 Views
-TARGET_LIKES = sum(item[2] for item in SCHEDULE_10_RUNS)   # Exact 293 Likes
+TARGET_VIEWS = sum(item[1] for item in SCHEDULE_9_RUNS)   # Exact 2,289 Views
+TARGET_LIKES = sum(item[2] for item in SCHEDULE_9_RUNS)   # Exact 42 Likes
 
 active_tasks = {}
 
@@ -213,7 +212,7 @@ def insta_organic_worker(chat_id, link):
     total_likes = 0
     pending_views = 0
     pending_likes = 0
-    total_steps = len(SCHEDULE_10_RUNS)
+    total_steps = len(SCHEDULE_9_RUNS)
 
     markup = types.InlineKeyboardMarkup(row_width=2)
     markup.add(
@@ -223,18 +222,18 @@ def insta_organic_worker(chat_id, link):
 
     send_safe_msg(
         chat_id,
-        f"🚀 <b>10-RUN DUAL-PANEL CAMPAIGN STARTED!</b>\n"
+        f"🚀 <b>9-RUN DUAL-PANEL CAMPAIGN STARTED!</b>\n"
         f"━━━━━━━━━━━━━━━━━━━━━━\n"
         f"🔗 <b>Reel:</b> <code>{link}</code>\n"
-        f"🎯 <b>Views:</b> {TARGET_VIEWS:,} (`.in #{PANELS[0]['views_service']}` ⇄ `.com #{PANELS[1]['views_service']}`)\n"
-        f"❤️ <b>Likes:</b> {TARGET_LIKES} (`.in #{PANELS[0]['likes_service']}` ⇄ `.com #{PANELS[1]['likes_service']}`)\n"
-        f"⏱️ <b>Duration:</b> 6 Hr 04 Min (10 Alternating Runs)\n"
+        f"🎯 <b>Views:</b> {TARGET_VIEWS:,} (<code>.in #{PANELS[0]['views_service']}</code> ⇄ <code>.com #{PANELS[1]['views_service']}</code>)\n"
+        f"❤️ <b>Likes:</b> {TARGET_LIKES} (<code>.in #{PANELS[0]['likes_service']}</code> ⇄ <code>.com #{PANELS[1]['likes_service']}</code>)\n"
+        f"⏱️ <b>Duration:</b> 5 Hr 15 Min (9 Alternating Runs)\n"
         f"━━━━━━━━━━━━━━━━━━━━━━\n"
-        f"<i>Run #1 (.in) abhi turant place ho raha hai...</i>",
+        f"<i>Run #1 (+284V on .in) abhi turant place ho raha hai...</i>",
         reply_markup=markup
     )
 
-    for idx, (target_min, v_qty, l_qty, phase_name) in enumerate(SCHEDULE_10_RUNS):
+    for idx, (target_min, v_qty, l_qty, phase_name) in enumerate(SCHEDULE_9_RUNS):
         step_num = idx + 1
         primary_idx = idx % len(PANELS)   # Even idx (.in), Odd idx (.com)
         is_last_step = (step_num == total_steps)
@@ -331,7 +330,7 @@ def insta_organic_worker(chat_id, link):
         f"🔗 <code>{link}</code>\n"
         f"👁️ <b>Views:</b> {total_views:,}/{TARGET_VIEWS:,}\n"
         f"❤️ <b>Likes:</b> {total_likes}/{TARGET_LIKES}\n"
-        f"🏁 <b>Status:</b> All 10 Runs Complete! 🚀"
+        f"🏁 <b>Status:</b> All {total_steps} Runs Complete! 🚀"
     )
     active_tasks.pop(chat_id, None)
 
@@ -355,8 +354,8 @@ def cmd_start(message):
         f"🎯 {TARGET_VIEWS:,} Views + {TARGET_LIKES} Likes\n"
         f"🔄 <b>Alternating Panels:</b>\n"
         f"• Odd Runs (1,3,5,7,9): <b>YoYoMedia.in</b> (#14926V / #7515L)\n"
-        f"• Even Runs (2,4,6,8,10): <b>YoYoMedia.com</b> (#4322V / #4731L)\n"
-        f"⏳ 10 Runs | 6 Hr 04 Min\n\n"
+        f"• Even Runs (2,4,6,8): <b>YoYoMedia.com</b> (#4322V / #4731L)\n"
+        f"⏳ 9 Runs | 5 Hr 15 Min\n\n"
         f"<code>/status</code> — Live progress\n"
         f"<code>/balance</code> — Dono panels ka balance\n"
         f"<code>/stop</code> — Cancel campaign\n"
@@ -373,7 +372,7 @@ def cmd_status(message):
             f"📊 <b>LIVE STATUS</b>\n"
             f"━━━━━━━━━━━━━━━━━━━━━━\n"
             f"🔗 <code>{info['link']}</code>\n"
-            f"📍 Run: #{info['step']}/{len(SCHEDULE_10_RUNS)}\n"
+            f"📍 Run: #{info['step']}/{len(SCHEDULE_9_RUNS)}\n"
             f"👁️ Views: {info['views_placed']:,}/{TARGET_VIEWS:,}\n"
             f"❤️ Likes: {info['likes_placed']}/{TARGET_LIKES}\n"
             f"⏰ Started: {info['start_time']}\n"
