@@ -70,21 +70,20 @@ HEADERS = {
 }
 
 # =====================================================================
-# 🌊 7-RUN LOCKSTEP 2K SCHEDULE (2,056 Views + 90 Likes | 4.38% | 5h 35m)
+# 🌊 6-RUN LOCKSTEP 2K SCHEDULE (2,048 Views + 74 Likes | 3.61% | 5h 32m)
 # =====================================================================
 # Format: (TargetMinutesFromStart, ViewsQty, LikesQty, PhaseLabel)
-SCHEDULE_7_RUNS = [
-    (16,   187, 10, "Run #1 (+16m): Soft Start (+187V, +10L -> 187 / 10)"),
-    (54,   223, 10, "Run #2 (+54m): Early Pickup (+223V, +10L -> 410 / 20)"),
-    (102,  286, 12, "Run #3 (+1h 42m): Gradual Climb (+286V, +12L -> 696 / 32)"),
-    (156,  374, 16, "Run #4 (+2h 36m): Momentum (+374V, +16L -> 1,070 / 48)"),
-    (214,  419, 18, "Run #5 (+3h 34m): 🔥 Peak Wave (+419V, +18L -> 1,489 / 66)"),
-    (273,  338, 14, "Run #6 (+4h 33m): Cooldown (+338V, +14L -> 1,827 / 80)"),
-    (335,  229, 10, "Run #7 (+5h 35m): 🏁 Soft Landing (+229V, +10L -> 2,056 / 90)"),
+SCHEDULE_6_RUNS = [
+    (18,   246, 10, "Run #1 (+18m): Soft Start (+246V, +10L -> 246 / 10)"),
+    (68,   312, 11, "Run #2 (+1h 08m): Early Pickup (+312V, +11L -> 558 / 21)"),
+    (128,  394, 14, "Run #3 (+2h 08m): Momentum (+394V, +14L -> 952 / 35)"),
+    (194,  448, 16, "Run #4 (+3h 14m): 🔥 Peak Wave (+448V, +16L -> 1,400 / 51)"),
+    (262,  376, 13, "Run #5 (+4h 22m): Cooldown (+376V, +13L -> 1,776 / 64)"),
+    (332,  272, 10, "Run #6 (+5h 32m): 🏁 Soft Landing (+272V, +10L -> 2,048 / 74)"),
 ]
 
-TARGET_VIEWS = sum(item[1] for item in SCHEDULE_7_RUNS)   # Exact 2,056 Views
-TARGET_LIKES = sum(item[2] for item in SCHEDULE_7_RUNS)   # Exact 90 Likes
+TARGET_VIEWS = sum(item[1] for item in SCHEDULE_6_RUNS)   # Exact 2,048 Views
+TARGET_LIKES = sum(item[2] for item in SCHEDULE_6_RUNS)   # Exact 74 Likes
 
 active_tasks = {}
 
@@ -235,7 +234,7 @@ def insta_organic_worker(chat_id, link):
     total_likes = 0
     pending_views = 0
     pending_likes = 0
-    total_steps = len(SCHEDULE_7_RUNS)
+    total_steps = len(SCHEDULE_6_RUNS)
 
     markup = types.InlineKeyboardMarkup(row_width=2)
     markup.add(
@@ -245,18 +244,18 @@ def insta_organic_worker(chat_id, link):
 
     send_safe_msg(
         chat_id,
-        f"🚀 <b>7-RUN LOCKSTEP 2K CAMPAIGN STARTED!</b>\n"
+        f"🚀 <b>6-RUN LOCKSTEP 2K CAMPAIGN STARTED!</b>\n"
         f"━━━━━━━━━━━━━━━━━━━━━━\n"
         f"🔗 <b>Reel:</b> <code>{link}</code>\n"
         f"👁️ <b>Views ({TARGET_VIEWS:,}):</b> <code>AirGrow #1288</code> ⇄ <code>YoYo.com #4322</code>\n"
-        f"❤️ <b>Likes ({TARGET_LIKES}):</b> <code>YoYo.in #7515</code> <i>(4.38% Lockstep)</i>\n"
-        f"⏱️ <b>Start:</b> +16m baad | <b>Duration:</b> 5 Hr 35 Min (7 Runs)\n"
+        f"❤️ <b>Likes ({TARGET_LIKES}):</b> <code>YoYo.in #7515</code> <i>(3.61% Lockstep)</i>\n"
+        f"⏱️ <b>Start:</b> +18m baad | <b>Duration:</b> 5 Hr 32 Min (6 Runs)\n"
         f"━━━━━━━━━━━━━━━━━━━━━━\n"
-        f"<i>Run #1 (+187V, +10L) 16 minute baad place hoga (natural start)...</i>",
+        f"<i>Run #1 (+246V, +10L) 18 minute baad place hoga (natural start)...</i>",
         reply_markup=markup
     )
 
-    for idx, (target_min, v_qty, l_qty, phase_name) in enumerate(SCHEDULE_7_RUNS):
+    for idx, (target_min, v_qty, l_qty, phase_name) in enumerate(SCHEDULE_6_RUNS):
         step_num = idx + 1
         views_primary_idx = idx % len(VIEWS_PANELS)  # Even idx: AirGrowSMM, Odd idx: YoYoMedia.com
         is_last_step = (step_num == total_steps)
@@ -385,17 +384,17 @@ def cmd_start(message):
     send_safe_msg(message.chat.id,
         f"🤖 <b>Darkzzzo 2K Lockstep Bot (3-Panel)</b>\n"
         f"━━━━━━━━━━━━━━━━━━━━━━\n"
-        f"🎯 {TARGET_VIEWS:,} Views + {TARGET_LIKES} Likes (4.38% Lockstep)\n"
+        f"🎯 {TARGET_VIEWS:,} Views + {TARGET_LIKES} Likes (3.61% Lockstep)\n"
         f"👁️ <b>Views Alternating:</b>\n"
-        f"• Odd Runs (1,3,5,7): <b>AirGrowSMM</b> (#1288)\n"
+        f"• Odd Runs (1,3,5): <b>AirGrowSMM</b> (#1288)\n"
         f"• Even Runs (2,4,6): <b>YoYoMedia.com</b> (#4322)\n"
         f"❤️ <b>Likes Every Run:</b> <b>YoYoMedia.in</b> (#7515)\n"
-        f"⏳ 7 Runs | Starts +16m | 5 Hr 35 Min\n\n"
+        f"⏳ 6 Runs | Starts +18m | 5 Hr 32 Min\n\n"
         f"<code>/status</code> — Live progress\n"
         f"<code>/balance</code> — Teeno panels ka balance\n"
         f"<code>/stop</code> — Cancel campaign\n"
         f"━━━━━━━━━━━━━━━━━━━━━━\n"
-        f"💡 Instagram Reel link paste karo — 16 min baad smooth lockstep start hoga!")
+        f"💡 Instagram Reel link paste karo — 18 min baad smooth lockstep start hoga!")
 
 @bot.message_handler(commands=['status'])
 def cmd_status(message):
@@ -407,7 +406,7 @@ def cmd_status(message):
             f"📊 <b>LIVE STATUS</b>\n"
             f"━━━━━━━━━━━━━━━━━━━━━━\n"
             f"🔗 <code>{info['link']}</code>\n"
-            f"📍 Run: #{info['step']}/{len(SCHEDULE_7_RUNS)}\n"
+            f"📍 Run: #{info['step']}/{len(SCHEDULE_6_RUNS)}\n"
             f"👁️ Views: {info['views_placed']:,}/{TARGET_VIEWS:,}\n"
             f"❤️ Likes: {info['likes_placed']}/{TARGET_LIKES}\n"
             f"⏰ Started: {info['start_time']}\n"
