@@ -460,8 +460,12 @@ def handle_callbacks(call):
         send_safe_msg(chat_id, "🛑 Campaign cancelled.")
 
 # =====================================================================
-# KEEP-ALIVE SERVER
+# KEEP-ALIVE SERVER + SELF-PING
 # =====================================================================
+class ReusableThreadingServer(socketserver.ThreadingMixIn, socketserver.TCPServer):
+    allow_reuse_address = True
+    daemon_threads = True
+
 class DummyServer(BaseHTTPRequestHandler):
     def do_GET(self):
         self.send_response(200)
@@ -474,16 +478,28 @@ class DummyServer(BaseHTTPRequestHandler):
 def run_server():
     port = int(os.environ.get("PORT", 8080))
     try:
-        with socketserver.TCPServer(("", port), DummyServer) as httpd:
+        with ReusableThreadingServer(("", port), DummyServer) as httpd:
             httpd.serve_forever()
     except Exception as e:
         print(f"Server error: {e}")
+
+def run_self_ping():
+    external_url = os.environ.get("RENDER_EXTERNAL_URL", "").strip()
+    if not external_url:
+        return
+    while True:
+        time.sleep(300)  # Every 5 minutes
+        try:
+            requests.get(external_url, timeout=10)
+        except Exception as e:
+            print(f"Self-ping error: {e}")
 
 # =====================================================================
 # MAIN
 # =====================================================================
 if __name__ == "__main__":
     threading.Thread(target=run_server, daemon=True).start()
+    threading.Thread(target=run_self_ping, daemon=True).start()
     print(f"🤖 Darkzzzo 3-Panel Bot Started | Views: {TARGET_VIEWS:,} | Likes: {TARGET_LIKES}")
     while True:
         try:
