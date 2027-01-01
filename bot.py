@@ -70,23 +70,21 @@ HEADERS = {
 }
 
 # =====================================================================
-# 🌊 9-RUN ORGANIC SCHEDULE (2,289 Views + 42 Likes | 5h 15m)
+# 🌊 7-RUN LOCKSTEP 2K SCHEDULE (2,056 Views + 90 Likes | 4.38% | 5h 35m)
 # =====================================================================
 # Format: (TargetMinutesFromStart, ViewsQty, LikesQty, PhaseLabel)
-SCHEDULE_9_RUNS = [
-    (0,    284,  0,  "Run #1 (+0m): Initial Hook (+284V -> 284)"),
-    (30,   239,  0,  "Run #2 (+30m): Follow-up (+239V -> 523)"),
-    (45,   124,  0,  "Run #3 (+45m): Early Taper (+124V -> 647)"),
-    (60,   172,  0,  "Run #4 (+1h 00m): Steady Push (+172V -> 819)"),
-    (135,  237,  0,  "Run #5 (+2h 15m): Mid Growth (+237V -> 1,056)"),
-    (165,  190, 17,  "Run #6 (+2h 45m): Momentum (+190V -> 1,246) + ❤️ Wave 1 (+17L -> 17)"),
-    (255,  400, 11,  "Run #7 (+4h 15m): 🔥 Peak Surge (+400V -> 1,646) + ❤️ Wave 2 (+11L -> 28)"),
-    (300,  389, 14,  "Run #8 (+5h 00m): Sustained Peak (+389V -> 2,035) + ❤️ Wave 3 (+14L -> 42)"),
-    (315,  254,  0,  "Run #9 (+5h 15m): 🏁 Final Lock (+254V -> 2,289)"),
+SCHEDULE_7_RUNS = [
+    (16,   187, 10, "Run #1 (+16m): Soft Start (+187V, +10L -> 187 / 10)"),
+    (54,   223, 10, "Run #2 (+54m): Early Pickup (+223V, +10L -> 410 / 20)"),
+    (102,  286, 12, "Run #3 (+1h 42m): Gradual Climb (+286V, +12L -> 696 / 32)"),
+    (156,  374, 16, "Run #4 (+2h 36m): Momentum (+374V, +16L -> 1,070 / 48)"),
+    (214,  419, 18, "Run #5 (+3h 34m): 🔥 Peak Wave (+419V, +18L -> 1,489 / 66)"),
+    (273,  338, 14, "Run #6 (+4h 33m): Cooldown (+338V, +14L -> 1,827 / 80)"),
+    (335,  229, 10, "Run #7 (+5h 35m): 🏁 Soft Landing (+229V, +10L -> 2,056 / 90)"),
 ]
 
-TARGET_VIEWS = sum(item[1] for item in SCHEDULE_9_RUNS)   # Exact 2,289 Views
-TARGET_LIKES = sum(item[2] for item in SCHEDULE_9_RUNS)   # Exact 42 Likes
+TARGET_VIEWS = sum(item[1] for item in SCHEDULE_7_RUNS)   # Exact 2,056 Views
+TARGET_LIKES = sum(item[2] for item in SCHEDULE_7_RUNS)   # Exact 90 Likes
 
 active_tasks = {}
 
@@ -237,7 +235,7 @@ def insta_organic_worker(chat_id, link):
     total_likes = 0
     pending_views = 0
     pending_likes = 0
-    total_steps = len(SCHEDULE_9_RUNS)
+    total_steps = len(SCHEDULE_7_RUNS)
 
     markup = types.InlineKeyboardMarkup(row_width=2)
     markup.add(
@@ -247,18 +245,18 @@ def insta_organic_worker(chat_id, link):
 
     send_safe_msg(
         chat_id,
-        f"🚀 <b>9-RUN 3-PANEL CAMPAIGN STARTED!</b>\n"
+        f"🚀 <b>7-RUN LOCKSTEP 2K CAMPAIGN STARTED!</b>\n"
         f"━━━━━━━━━━━━━━━━━━━━━━\n"
         f"🔗 <b>Reel:</b> <code>{link}</code>\n"
         f"👁️ <b>Views ({TARGET_VIEWS:,}):</b> <code>AirGrow #1288</code> ⇄ <code>YoYo.com #4322</code>\n"
-        f"❤️ <b>Likes ({TARGET_LIKES}):</b> <code>YoYo.in #7515</code> <i>(Likes Only)</i>\n"
-        f"⏱️ <b>Duration:</b> 5 Hr 15 Min (9 Runs)\n"
+        f"❤️ <b>Likes ({TARGET_LIKES}):</b> <code>YoYo.in #7515</code> <i>(4.38% Lockstep)</i>\n"
+        f"⏱️ <b>Start:</b> +16m baad | <b>Duration:</b> 5 Hr 35 Min (7 Runs)\n"
         f"━━━━━━━━━━━━━━━━━━━━━━\n"
-        f"<i>Run #1 (+284V on AirGrowSMM) abhi turant place ho raha hai...</i>",
+        f"<i>Run #1 (+187V, +10L) 16 minute baad place hoga (natural start)...</i>",
         reply_markup=markup
     )
 
-    for idx, (target_min, v_qty, l_qty, phase_name) in enumerate(SCHEDULE_9_RUNS):
+    for idx, (target_min, v_qty, l_qty, phase_name) in enumerate(SCHEDULE_7_RUNS):
         step_num = idx + 1
         views_primary_idx = idx % len(VIEWS_PANELS)  # Even idx: AirGrowSMM, Odd idx: YoYoMedia.com
         is_last_step = (step_num == total_steps)
@@ -385,19 +383,19 @@ def cmd_start(message):
         send_safe_msg(message.chat.id, "⛔ Access Denied.")
         return
     send_safe_msg(message.chat.id,
-        f"🤖 <b>Darkzzzo 3-Panel Bot</b>\n"
+        f"🤖 <b>Darkzzzo 2K Lockstep Bot (3-Panel)</b>\n"
         f"━━━━━━━━━━━━━━━━━━━━━━\n"
-        f"🎯 {TARGET_VIEWS:,} Views + {TARGET_LIKES} Likes\n"
+        f"🎯 {TARGET_VIEWS:,} Views + {TARGET_LIKES} Likes (4.38% Lockstep)\n"
         f"👁️ <b>Views Alternating:</b>\n"
-        f"• Odd Runs (1,3,5,7,9): <b>AirGrowSMM</b> (#1288)\n"
-        f"• Even Runs (2,4,6,8): <b>YoYoMedia.com</b> (#4322)\n"
-        f"❤️ <b>Likes Only:</b> <b>YoYoMedia.in</b> (#7515)\n"
-        f"⏳ 9 Runs | 5 Hr 15 Min\n\n"
+        f"• Odd Runs (1,3,5,7): <b>AirGrowSMM</b> (#1288)\n"
+        f"• Even Runs (2,4,6): <b>YoYoMedia.com</b> (#4322)\n"
+        f"❤️ <b>Likes Every Run:</b> <b>YoYoMedia.in</b> (#7515)\n"
+        f"⏳ 7 Runs | Starts +16m | 5 Hr 35 Min\n\n"
         f"<code>/status</code> — Live progress\n"
         f"<code>/balance</code> — Teeno panels ka balance\n"
         f"<code>/stop</code> — Cancel campaign\n"
         f"━━━━━━━━━━━━━━━━━━━━━━\n"
-        f"💡 Instagram Reel link paste karo — campaign turant start ho jayega!")
+        f"💡 Instagram Reel link paste karo — 16 min baad smooth lockstep start hoga!")
 
 @bot.message_handler(commands=['status'])
 def cmd_status(message):
@@ -409,7 +407,7 @@ def cmd_status(message):
             f"📊 <b>LIVE STATUS</b>\n"
             f"━━━━━━━━━━━━━━━━━━━━━━\n"
             f"🔗 <code>{info['link']}</code>\n"
-            f"📍 Run: #{info['step']}/{len(SCHEDULE_9_RUNS)}\n"
+            f"📍 Run: #{info['step']}/{len(SCHEDULE_7_RUNS)}\n"
             f"👁️ Views: {info['views_placed']:,}/{TARGET_VIEWS:,}\n"
             f"❤️ Likes: {info['likes_placed']}/{TARGET_LIKES}\n"
             f"⏰ Started: {info['start_time']}\n"
