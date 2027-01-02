@@ -7,8 +7,26 @@ import os
 import sys
 import socketserver
 from urllib.parse import urlparse
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler
+
+IST = timezone(timedelta(hours=5, minutes=30))
+
+def now_ist():
+    return datetime.now(IST)
+
+def fmt_ist(dt):
+    return dt.astimezone(IST).strftime("%I:%M %p IST")
+
+def fmt_duration(seconds):
+    total_mins = max(0, int(seconds // 60))
+    hrs, mins = divmod(total_mins, 60)
+    secs = max(0, int(seconds % 60))
+    if hrs > 0:
+        return f"{hrs}h {mins}m"
+    if mins > 0:
+        return f"{mins}m"
+    return f"{secs}s"
 
 if sys.stdout and hasattr(sys.stdout, 'reconfigure'):
     sys.stdout.reconfigure(encoding='utf-8', errors='replace')
@@ -226,12 +244,19 @@ def place_order_with_failover(panel_list, primary_idx, service_key, link, quanti
 # 🌊 ORGANIC WORKER
 # =====================================================================
 def insta_organic_worker(chat_id, link):
+    start_time = time.time()
+    start_dt = now_ist()
+    last_run_dt = start_dt + timedelta(minutes=SCHEDULE_8_2K[-1][0])
+    first_run_dt = start_dt + timedelta(minutes=SCHEDULE_8_2K[0][0])
+
     active_tasks[chat_id] = {
         "cancel": False, "skip": False, "link": link,
         "views_placed": 0, "likes_placed": 0, "step": 1,
-        "start_time": datetime.now().strftime("%I:%M %p")
+        "start_ts": start_time,
+        "start_time": fmt_ist(start_dt),
+        "end_time": fmt_ist(last_run_dt),
+        "next_target_ts": start_time + SCHEDULE_8_2K[0][0] * 60,
     }
-    start_time = time.time()
     total_views = 0
     total_likes = 0
     pending_views = 0
@@ -252,9 +277,9 @@ def insta_organic_worker(chat_id, link):
         f"👁️ <b>Views ({TARGET_VIEWS:,}):</b> <code>AirGrow #1288</code> ⇄ <code>YoYo.com #4322</code>\n"
         f"❤️ <b>Likes ({TARGET_LIKES}):</b> <code>YoYo.in #7515</code> <i>(2.50% Engagement)</i>\n"
         f"📈 <b>Milestones:</b> 1h=257 | 2h=1.05K | 3h=1.78K | 4h=2.08K\n"
-        f"⏱️ <b>Start:</b> +18m baad | <b>Last Run:</b> +3h 48m (8 Runs / 4 Hr Complete)\n"
+        f"🕒 <b>Started:</b> {fmt_ist(start_dt)} | <b>Last Run:</b> {fmt_ist(last_run_dt)}\n"
         f"━━━━━━━━━━━━━━━━━━━━━━\n"
-        f"<i>Run #1 (+257V, +10L) 18 minute baad place hoga...</i>",
+        f"<i>Run #1 (+257V, +10L) {fmt_ist(first_run_dt)} (+18m) par place hoga...</i>",
         reply_markup=markup
     )
 
@@ -265,6 +290,7 @@ def insta_organic_worker(chat_id, link):
         target_sec = target_min * 60
         if chat_id in active_tasks:
             active_tasks[chat_id]["step"] = step_num
+            active_tasks[chat_id]["next_target_ts"] = start_time + target_sec
 
         while True:
             if active_tasks.get(chat_id, {}).get("cancel", False):
@@ -277,6 +303,9 @@ def insta_organic_worker(chat_id, link):
                     active_tasks[chat_id]["skip"] = False
                 break
             time.sleep(3)
+
+        if chat_id in active_tasks:
+            active_tasks[chat_id]["next_target_ts"] = None
 
         v_target = v_qty + pending_views
         l_target = l_qty + pending_likes
@@ -347,6 +376,11 @@ def insta_organic_worker(chat_id, link):
             else:
                 likes_str = f"⚠️ <b>Likes Failed:</b> <code>{res_l}</code>"
 
+        next_info = ""
+        if not is_last_step:
+            next_dt = start_dt + timedelta(minutes=SCHEDULE_8_2K[idx + 1][0])
+            next_info = f"\n⏭️ <b>Next Run #{step_num + 1}:</b> {fmt_ist(next_dt)}"
+
         details = "\n".join([x for x in [views_str, likes_str] if x])
         send_safe_msg(
             chat_id,
@@ -354,7 +388,7 @@ def insta_organic_worker(chat_id, link):
             f"━━━━━━━━━━━━━━━━━━━━━━\n"
             f"📊 {phase_name}\n"
             f"{details}\n"
-            f"📈 <code>{total_views:,}/{TARGET_VIEWS:,} Views</code> | <code>{total_likes}/{TARGET_LIKES} Likes</code>\n"
+            f"📈 <code>{total_views:,}/{TARGET_VIEWS:,} Views</code> | <code>{total_likes}/{TARGET_LIKES} Likes</code>{next_info}\n"
             f"━━━━━━━━━━━━━━━━━━━━━━",
             reply_markup=markup
         )
@@ -404,17 +438,30 @@ def cmd_status(message):
         return
     info = active_tasks.get(message.chat.id)
     if info:
+        now_ts = time.time()
+        elapsed_str = fmt_duration(now_ts - info["start_ts"])
+        next_ts = info.get("next_target_ts")
+        if next_ts is None:
+            next_str = "⚡ Dispatching current run..."
+        else:
+            next_dt = datetime.fromtimestamp(next_ts, IST)
+            rem = max(0, next_ts - now_ts)
+            next_str = f"{fmt_ist(next_dt)} (in {fmt_duration(rem)})"
+        ratio = (info["likes_placed"] / info["views_placed"] * 100) if info["views_placed"] > 0 else 0.0
         send_safe_msg(message.chat.id,
             f"📊 <b>LIVE STATUS</b>\n"
             f"━━━━━━━━━━━━━━━━━━━━━━\n"
             f"🔗 <code>{info['link']}</code>\n"
             f"📍 Run: #{info['step']}/{len(SCHEDULE_8_2K)}\n"
             f"👁️ Views: {info['views_placed']:,}/{TARGET_VIEWS:,}\n"
-            f"❤️ Likes: {info['likes_placed']}/{TARGET_LIKES}\n"
-            f"⏰ Started: {info['start_time']}\n"
+            f"❤️ Likes: {info['likes_placed']}/{TARGET_LIKES} ({ratio:.2f}%)\n"
+            f"🕒 Current Time: {fmt_ist(now_ist())}\n"
+            f"⏰ Started: {info['start_time']} ({elapsed_str} elapsed)\n"
+            f"⏭️ Next Run: {next_str}\n"
+            f"🏁 Last Run: {info['end_time']}\n"
             f"━━━━━━━━━━━━━━━━━━━━━━")
     else:
-        send_safe_msg(message.chat.id, "ℹ️ Koi campaign nahi chal rahi.")
+        send_safe_msg(message.chat.id, f"ℹ️ Koi campaign nahi chal rahi.\n🕒 Time: {fmt_ist(now_ist())}")
 
 @bot.message_handler(commands=['balance'])
 def cmd_balance(message):
